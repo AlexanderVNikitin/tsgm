@@ -48,3 +48,18 @@ def test_temporally_labeled_ds():
     assert ds.Xy_concat.shape == (10, 100, 3)
     assert np.array_equal(ds.Xy_concat[:, :, :2], X)
     assert np.array_equal(ds.Xy_concat[:, :, 2], y)
+
+
+@pytest.mark.parametrize("seq_len,feat_dim", [(20, 3), (3, 20), (10, 1)])
+def test_dataset_dimensions_preserved_by_simulator(seq_len, feat_dim):
+    dataset = tsgm.dataset.Dataset(np.zeros((4, seq_len, feat_dim)), np.zeros(4))
+
+    assert (dataset.N, dataset.T, dataset.D) == (4, seq_len, feat_dim)
+    assert dataset.T == dataset.seq_len
+    assert dataset.D == dataset.feat_dim
+
+    generated = tsgm.simulator.SineConstSimulator(dataset).generate(2)
+
+    assert generated.shape == (2, seq_len, feat_dim)
+    assert (generated.N, generated.T, generated.D) == (2, seq_len, feat_dim)
+    assert (dataset | generated).shape == (6, seq_len, feat_dim)
