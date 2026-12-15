@@ -575,7 +575,7 @@ class ConditionalGAN(_JAXGANTraining, keras.Model):
         #return -tf.reduce_mean(fake_sample)
 
     def gradient_penalty_tf(self, tf, interpolated):
-    
+
         with tf.GradientTape() as gp_tape:
             gp_tape.watch(interpolated)
             # 1. Get the discriminator output for this interpolated sample.
@@ -651,7 +651,7 @@ class ConditionalGAN(_JAXGANTraining, keras.Model):
         labels = data[1]
         output_dim = self._get_output_shape(labels)
         batch_size = ops.shape(real_ts)[0]
-        
+
         # Prepare labels
         if not self._temporal:
             rep_labels = ops.repeat(labels[:, None, :], repeats=self._seq_len, axis=1)
@@ -659,10 +659,10 @@ class ConditionalGAN(_JAXGANTraining, keras.Model):
             rep_labels = labels
 
         rep_labels = ops.reshape(rep_labels, (-1, self._seq_len, output_dim))
-    
+
         # n_critic is typically 5 for WGAN
         n_critic = 5 if self.use_wgan else 1
-        
+
         for _ in range(n_critic):
             # 1. Train Discriminator
             random_vector_labels = self._get_random_vector_labels(batch_size=batch_size, labels=labels)
@@ -671,13 +671,13 @@ class ConditionalGAN(_JAXGANTraining, keras.Model):
             # Concatenate TS with Labels for the Discriminator
             fake_data = ops.concatenate([generated_ts, rep_labels], -1)
             real_data = ops.concatenate([real_ts, rep_labels], -1)
-            
+
             with tf.GradientTape() as tape:
                 if self.use_wgan:
                     fake_logits = self.discriminator(fake_data, training=True)
                     real_logits = self.discriminator(real_data, training=True)
                     d_cost = self.wgan_discriminator_loss(real_logits, fake_logits)
-                    
+
                     # GP is calculated on the CONCATENATED data (ts + labels)
                     gp = self.gradient_penalty(batch_size, real_data, fake_data)
                     d_loss = d_cost + gp * self.gp_weight
@@ -699,7 +699,7 @@ class ConditionalGAN(_JAXGANTraining, keras.Model):
             fake_samples = self.generator(random_vector_labels, training=True)
             fake_data = ops.concatenate([fake_samples, rep_labels], -1)
             predictions = self.discriminator(fake_data, training=True)
-            
+
             if self.use_wgan:
                 g_loss = self.wgan_generator_loss(predictions)
             else:
@@ -725,10 +725,10 @@ class ConditionalGAN(_JAXGANTraining, keras.Model):
         else:
             # Fallback for single input
             real_ts, labels = data, None
-            
+
         output_dim = self._get_output_shape(labels)
         batch_size = ops.shape(real_ts)[0]
-        
+
         # Prepare labels
         if not self._temporal:
             rep_labels = ops.repeat(labels[:, None, :], repeats=self._seq_len, axis=1)
@@ -738,7 +738,7 @@ class ConditionalGAN(_JAXGANTraining, keras.Model):
         rep_labels = ops.reshape(rep_labels, (-1, self._seq_len, output_dim))
 
         n_critic = 5 if self.use_wgan else 1
-        for _ in range(n_critic):        
+        for _ in range(n_critic):
             # Generate Fake Data
             random_vector_labels = self._get_random_vector_labels(batch_size=batch_size, labels=labels)
             generated_ts = self.generator(random_vector_labels, training=True)
@@ -756,7 +756,7 @@ class ConditionalGAN(_JAXGANTraining, keras.Model):
                 d_loss = d_cost + gp * self.gp_weight
             else:
                 d_loss = _discriminator_loss(self.discriminator, self.loss_fn, fake_data, real_data)
-                
+
             self.discriminator.zero_grad()
             d_loss.backward()
 
@@ -775,7 +775,7 @@ class ConditionalGAN(_JAXGANTraining, keras.Model):
         fake_samples = self.generator(random_vector_labels, training=True)
         fake_data = ops.concatenate([fake_samples, rep_labels], -1)
         predictions = self.discriminator(fake_data, training=True)
-        
+
         if self.use_wgan:
             g_loss = self.wgan_generator_loss(predictions)
         else:
