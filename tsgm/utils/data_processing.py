@@ -47,9 +47,7 @@ class TSGlobalScaler():
         :returns: Original data.
         :rtype: TensorLike
         """
-        X *= (self.max - self.min + EPS)
-        X += self.min
-        return X
+        return X * (self.max - self.min + EPS) + self.min
 
     def fit_transform(self, X: TensorLike) -> TensorLike:
         """
@@ -127,11 +125,8 @@ class TSFeatureWiseScaler():
         :returns: Original data.
         :rtype: TensorLike
         """
-        X -= self._min_v
-        X /= self._max_v - self._min_v
-        X *= (self.maxs - self.mins + EPS)
-        X += self.mins
-        return X
+        X = (X - self._min_v) / (self._max_v - self._min_v)
+        return X * (self.maxs - self.mins + EPS) + self.mins
 
     def fit_transform(self, X: TensorLike) -> TensorLike:
         """

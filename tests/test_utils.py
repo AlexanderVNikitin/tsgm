@@ -54,6 +54,13 @@ def test_TSFeatureWiseScaler():
     assert np.allclose(scaler3.inverse_transform(scaler3.fit_transform(ts1)), ts1)
     assert not np.allclose(scaler.inverse_transform(scaler3.fit_transform(ts1)), ts)
 
+    # inverse_transform leaves its input untouched
+    scaled = scaler3.transform(ts1)
+    scaled_copy = scaled.copy()
+    assert np.allclose(scaler3.inverse_transform(scaled), ts1)
+    assert np.array_equal(scaled, scaled_copy)
+    assert np.allclose(scaler3.inverse_transform(np.array([[[10, -10]]])), [[[10, 2]]])
+
 
 def test_TSGlobalScaler():
     ts = np.array([[[0, 2], [1, 0], [1, 2]]])
@@ -64,6 +71,13 @@ def test_TSGlobalScaler():
 
     scaler1 = tsgm.utils.TSGlobalScaler()
     assert np.allclose(scaler1.fit_transform(ts), np.array([[[0.0, 1.0], [0.5, 0.0], [0.5, 1.0]]]))
+
+    # inverse_transform leaves its input untouched
+    scaled = scaler1.transform(ts)
+    scaled_copy = scaled.copy()
+    assert np.allclose(scaler1.inverse_transform(scaled), ts)
+    assert np.array_equal(scaled, scaled_copy)
+    assert np.allclose(scaler1.inverse_transform(np.array([[[0, 1]]])), [[[0, 2]]])
 
 
 def test_sine_generator():
