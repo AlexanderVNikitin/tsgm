@@ -89,6 +89,33 @@ def test_window_warping():
     assert np.allclose(ys_gen, np.ones((17, 1)))
 
 
+@pytest.mark.parametrize("aug_model", [
+    tsgm.models.augmentations.MagnitudeWarping(),
+    tsgm.models.augmentations.WindowWarping(),
+])
+@pytest.mark.parametrize("ys", [
+    np.eye(3),
+    np.array(["a", "b", "c"]),
+    np.array([0, 1, 2]),
+    np.array([[0], [1], [2]]),
+    [0, 1, 2],
+])
+def test_warping_labels(aug_model, ys):
+    # Constant series with well separated levels, so that each generated
+    # sample can be traced back to the series it was made from
+    levels = np.array([1.0, 100.0, 10000.0])
+    xs = np.ones((3, 20, 2)) * levels[:, None, None]
+    kwargs = {"sigma": 0.01} if isinstance(aug_model, tsgm.models.augmentations.MagnitudeWarping) else {}
+    xs_gen, ys_gen = aug_model.generate(X=xs, y=ys, n_samples=17, **kwargs)
+    source_ids = np.abs(xs_gen.mean(axis=(1, 2))[:, None] / levels - 1).argmin(axis=1)
+
+    expected = np.asarray(ys)[source_ids]
+    if expected.ndim == 1:
+        expected = expected[:, None]
+    assert ys_gen.dtype == expected.dtype
+    np.testing.assert_array_equal(ys_gen, expected)
+
+
 def test_window_warping_can_select_last_valid_window(monkeypatch):
     xs = np.array([[[0], [10], [20], [30], [40]]])
     calls = []

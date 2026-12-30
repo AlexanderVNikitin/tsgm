@@ -29,6 +29,11 @@ class BaseAugmenter:
         seeds_idx = np.random.choice(range(total_num), size=n_seeds, replace=True)
         return seeds_idx
 
+    def _select_labels(self, y: TensorLike, sample_ids: List[int]) -> TensorLike:
+        # One label row per sample; 1-D labels become a column of shape (n_samples, 1)
+        labels = np.asarray(y)[sample_ids]
+        return labels[:, None] if labels.ndim == 1 else labels
+
     def generate(
         self, X: TensorLike, y: Optional[TensorLike] = None, n_samples: int = 1
     ) -> AugmentationOutput:
@@ -284,11 +289,10 @@ class MagnitudeWarping(BaseAugmenter):
         result = np.zeros((n_samples, n_timesteps, n_features))
         has_labels = y is not None
 
-        if has_labels:
-            result_y = np.zeros((n_samples, 1))
-
+        sample_ids = []
         for i in range(n_samples):
             random_sample_id = random.randint(0, n_data - 1)
+            sample_ids.append(random_sample_id)
             warper = np.array(
                 [
                     scipy.interpolate.CubicSpline(
@@ -298,10 +302,8 @@ class MagnitudeWarping(BaseAugmenter):
                 ]
             ).T
             result[i] = X[random_sample_id] * warper
-            if has_labels:
-                result_y[i] = y[random_sample_id]
         if has_labels:
-            return result, result_y
+            return result, self._select_labels(y, sample_ids)
         else:
             return result
 
@@ -346,7 +348,7 @@ class WindowWarping(BaseAugmenter):
         warp_size = max(np.round(window_ratio * n_timesteps).astype(np.int64), 1)
 
         result = np.zeros((n_samples, n_timesteps, n_features))
-        result_y = np.zeros((n_samples, 1))
+        sample_ids = []
         has_labels = y is not None
         window_starts = np.random.randint(
             low=0, high=n_timesteps - warp_size + 1, size=n_samples
@@ -354,6 +356,7 @@ class WindowWarping(BaseAugmenter):
         window_ends = window_starts + warp_size
         for i in range(n_samples):
             random_sample_id = random.randint(0, n_data - 1)
+            sample_ids.append(random_sample_id)
             random_sample = X[random_sample_id]
 
             for dim in range(n_features):
@@ -371,11 +374,9 @@ class WindowWarping(BaseAugmenter):
                     np.linspace(0, n_timesteps - 1.0, num=warped.size),
                     warped,
                 ).T
-                if has_labels:
-                    result_y[i] = y[random_sample_id]
 
         if has_labels:
-            return result, result_y
+            return result, self._select_labels(y, sample_ids)
         else:
             return result
 
