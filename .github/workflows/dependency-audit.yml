@@ -1,0 +1,39 @@
+name: Dependency Audit
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - dev
+      - develop
+      - main
+  schedule:
+    # Weekly, so newly published advisories are found without a code change.
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pip-audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Audit dependencies with pip-audit
+        uses: pypa/gh-action-pip-audit@1220774d901786e6f652ae159f7b6bc8fea6d266  # v1.1.0
+        with:
+          # The project is configured in setup.py, which pip-audit cannot read
+          # directly. This input installs the package with all extras through
+          # pip's resolver and audits the resulting dependency set.
+          inputs: requirements/audit_requirements.txt
+          # Pillow has no fixed release yet for this ImageMath denial-of-service
+          # advisory, which affects every published version. Remove this
+          # exception once a fixed Pillow release is available.
+          ignore-vulns: CVE-2026-137940
