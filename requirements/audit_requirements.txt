@@ -1,0 +1,4 @@
+# Input for pip-audit (see .github/workflows/dependency-audit.yml).
+# Resolves tsgm with every optional backend and its transitive dependencies.
+# Run from the repository root.
+-e .[all]
